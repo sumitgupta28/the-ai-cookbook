@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import axios from 'axios';
 
-const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
 const GradientSlider = ({ label, value, min, max, step, onChange, formatValue, disabled }) => {
     const pct = ((value - min) / (max - min)) * 100;

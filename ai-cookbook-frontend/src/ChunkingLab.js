@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 
-const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
 const ACCEPTED_TYPES = [
     'application/pdf',
@@ -15,7 +15,7 @@ const STRATEGIES = {
     BY_PARAGRAPH: { label: 'By Paragraph (LangChain4j)', unit: 'chars', desc: 'Splits on double newlines (\\n\\n). Good for well-structured documents.' },
     BY_SENTENCE: { label: 'By Sentence (LangChain4j)', unit: 'chars', desc: 'Splits at sentence boundaries. Good for narrative or prose text.' },
     BY_WORD: { label: 'By Word (LangChain4j)', unit: 'chars', desc: 'Splits at word boundaries. Guarantees no mid-word cuts.' },
-    TOKEN_TEXT: { label: 'Token Text (Spring AI)', unit: 'tokens', desc: 'Token-count based splitting — same algorithm used by the RAG pipeline. No overlap parameter.' },
+    TOKEN_TEXT: { label: 'Token Text', unit: 'tokens', desc: 'Token-count based splitting — same algorithm used by the RAG pipeline. No overlap parameter.' },
 };
 
 const ChunkingLab = () => {

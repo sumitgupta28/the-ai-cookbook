@@ -1,6 +1,6 @@
 # AI Cookbook Requirements
 
-**Purpose**: This document records the current functional and operational requirements for The AI Cookbook. It replaces the earlier Python migration proposal. The application now has two endpoint-compatible backends, both using Anthropic for chat generation and PostgreSQL/pgvector for persistence and semantic search.
+**Purpose**: This document records the current functional and operational requirements for The AI Cookbook. The application uses a FastAPI backend with Anthropic for chat generation and PostgreSQL/pgvector for persistence and semantic search.
 
 ## 1. System Overview
 
@@ -8,32 +8,27 @@ The AI Cookbook is a Retrieval-Augmented Generation (RAG) application with docum
 
 ```mermaid
 flowchart LR
-    UI[React frontend\nport 3000] -->|default| JAVA[Java Spring Boot\nport 8080]
-    UI -->|REACT_APP_API_BASE_URL| PYTHON[Python FastAPI\nport 8000]
-    JAVA --> DB[(PostgreSQL + pgvector\nport 5432)]
-    PYTHON --> DB
-    JAVA --> ANTHROPIC[Anthropic API]
-    PYTHON --> ANTHROPIC
+    UI[React frontend\nport 3000] -->|default| API[FastAPI backend\nport 8000]
+    API --> DB[(PostgreSQL + pgvector\nport 5432)]
+    API --> ANTHROPIC[Anthropic API]
 ```
 
 ### 1.1 Deployable Services
 
 | Service | Technology | Port | Responsibility |
 |---|---|---:|---|
-| Java backend | Spring Boot 3.5 + Spring AI 1.1.4 | 8080 | Original backend implementation |
-| Python backend | FastAPI | 8000 | Endpoint-compatible backend implementation |
+| Backend | FastAPI | 8000 | API, RAG, ingestion, and persistence |
 | Frontend | React 18 / Create React App | 3000 | User interface |
 | Data plane | PostgreSQL 17 + pgvector | 5432 | Relational data and vector search |
 
-Both backend implementations share the same PostgreSQL schema and vector tables. The Java backend is the frontend default. Set `REACT_APP_API_BASE_URL=http://localhost:8000` before starting or building React to use the Python backend.
+The frontend uses the FastAPI backend by default. Set `REACT_APP_API_BASE_URL` before starting or building React to use a different backend URL.
 
 ## 2. Provider and Configuration Requirements
 
 ### 2.1 Anthropic Only
 
-- Both current backend implementations use Anthropic for chat generation.
+- The backend uses Anthropic for chat generation.
 - `ANTHROPIC_API_KEY` is required to invoke chat, RAG, memory, tool, and structured-output features.
-- The Java backend configures `spring.ai.model.chat: anthropic` in `application.yaml`.
 - The Python setting `AI_CHAT_PROVIDER` accepts only `anthropic`.
 - Ollama is not a supported runtime, dependency, configuration option, or deployment requirement.
 
@@ -67,20 +62,16 @@ The Python backend uses Pydantic `Settings` and reads `.env` values plus process
 # Shared PostgreSQL/pgvector data plane
 docker compose up pgvector -d
 
-# Java backend
-cd ai-cookbook-java-backend
-ANTHROPIC_API_KEY=sk-ant-... ./gradlew bootRun
-
-# Python backend
+# Backend
 cd ai-cookbook-backend
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ANTHROPIC_API_KEY=sk-ant-... python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
-# Frontend against Python
+# Frontend
 cd ai-cookbook-frontend
-REACT_APP_API_BASE_URL=http://localhost:8000 npm start
+npm start
 ```
 
 To start all services through Compose:
@@ -108,7 +99,7 @@ ANTHROPIC_API_KEY=sk-ant-... docker compose up --build
 All frontend components resolve the backend URL as:
 
 ```javascript
-process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080'
+process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000'
 ```
 
 ### 3.2 Direct Chat
@@ -254,22 +245,21 @@ python -m alembic upgrade head
 python -m alembic history
 ```
 
-The Java backend has corresponding Flyway migrations. Because both services share a schema, database changes must be implemented as compatible parity migrations. Do not create conflicting definitions for the same table or index.
+Database schema changes must be implemented as Alembic migrations. Avoid conflicting definitions for the same table or index.
 
 ## 6. Dependencies
 
 The Python backend uses pinned dependencies rather than LangChain. The relevant runtime dependencies include FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, psycopg, pgvector, Alembic, the Anthropic SDK, PyPDF, python-docx, and openpyxl.
 
-Embeddings are 384-dimensional and provider-independent. Java uses local ONNX `all-MiniLM-L6-v2`; Python uses its embedding service and vector access layer. Both must preserve the shared pgvector dimension contract.
+Embeddings are 384-dimensional and provider-independent. The backend uses its embedding service and vector access layer; all stored vectors must preserve the pgvector dimension contract.
 
 ## 7. Acceptance Criteria
 
-- [ ] Java and Python backends start against the shared PostgreSQL/pgvector schema using `ANTHROPIC_API_KEY`.
-- [ ] The React frontend defaults to Java at `http://localhost:8080` and targets Python at `http://localhost:8000` when `REACT_APP_API_BASE_URL` is set.
+- [ ] The FastAPI backend starts against PostgreSQL/pgvector using `ANTHROPIC_API_KEY`.
+- [ ] The React frontend defaults to the FastAPI backend at `http://localhost:8000`; `REACT_APP_API_BASE_URL` can override the URL.
 - [ ] The Python service reports successful liveness through `/health` and readiness through `/ready` when PostgreSQL, pgvector, and Anthropic provider initialization succeed.
 - [ ] Chat, RAG, RAG memory, documents, vector search, tools, structured extraction, products, and chunking analysis remain endpoint-compatible with the frontend.
 - [ ] Strict RAG short-circuits when no relevant document context is found; soft RAG can use general knowledge when no context is found.
 - [ ] Document and product delete operations remove both relational rows and associated vector rows.
 - [ ] All vector embeddings remain 384-dimensional.
-- [ ] The Python Alembic history and Java Flyway history remain schema-compatible.
 - [ ] No Ollama runtime support, configuration, or dependencies are introduced without an explicit product decision.

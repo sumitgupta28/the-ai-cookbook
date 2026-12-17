@@ -17,23 +17,6 @@ services:
     networks:
       - app-network
 
-  ai-cookbook-java-backend:
-    build:
-      context: ./ai-cookbook-java-backend
-      dockerfile: Dockerfile
-    ports:
-      - "8080:8080"
-    environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://pgvector:5432/ragdb
-      - SPRING_DATASOURCE_USERNAME=postgres
-      - SPRING_DATASOURCE_PASSWORD=postgres
-    depends_on:
-      pgvector:
-        condition: service_healthy
-    networks:
-      - app-network
-
   ai-cookbook-backend:
     build:
       context: ./ai-cookbook-backend

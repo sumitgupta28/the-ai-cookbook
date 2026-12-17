@@ -1,118 +1,77 @@
 # The AI Cookbook
 
-A full-stack AI chatbot application demonstrating Retrieval-Augmented Generation (RAG), conversation memory, semantic search, function-calling tools, and structured output extraction. It provides endpoint-compatible **Spring Boot** and **FastAPI** backends, both using Anthropic and the same PostgreSQL/pgvector data plane.
-
----
+A full-stack AI chatbot application demonstrating Retrieval-Augmented Generation (RAG), conversation memory, semantic search, function-calling tools, structured output extraction, and document chunking. The application uses a React frontend, a FastAPI backend, and PostgreSQL with pgvector.
 
 ## Features
 
 | Tab | What it does |
 |---|---|
 | 💬 **Chat** | Direct LLM chat with no document context |
-| 🗄️ **Vector Search** | Inspect vector store health; run raw similarity searches against indexed chunks |
-| 🔍 **RAG Chat** | LLM chat augmented with your uploaded documents; tunable per-request (topK, threshold, mode, temperature) |
-| 🧠 **RAG + Memory** | RAG chat with persistent conversation history stored in PostgreSQL; supports multiple concurrent conversations |
-| 📄 **Documents** | Upload PDF / DOCX / TXT files; view indexed documents; delete individual documents |
-| 🔧 **Tool Agent** | LLM with function-calling tools: calculator, current date/time, weather lookup (Anthropic profile required) |
-| 📊 **Structured Output** | Extract named entities (people, orgs, locations, dates, topics) from any text into typed JSON (Anthropic profile required) |
-| 🛍️ **Product Search** | Upload a product catalog `.xlsx`, then run semantic similarity searches across the catalog |
-
----
+| 🗄️ **Vector Search** | Inspect vector-store health and search indexed chunks |
+| 🔍 **RAG Chat** | Chat augmented with uploaded documents and configurable retrieval |
+| 🧠 **RAG + Memory** | RAG chat with persistent conversation history |
+| 📄 **Documents** | Upload, inspect, and delete PDF, DOCX, and TXT documents |
+| 🔧 **Tool Agent** | Chat with calculator, date/time, and weather tools |
+| 📊 **Structured Output** | Extract people, organizations, locations, dates, and topics as JSON |
+| 🛍️ **Product Search** | Upload an XLSX catalog and search products semantically |
+| 🧪 **Chunking Lab** | Compare document chunking strategies without storing uploaded files |
 
 ## Tech Stack
 
-### Backends
 | Layer | Technology |
 |---|---|
-| Java | Spring Boot 3.5 + Spring AI 1.1.4 (port 8080) |
-| Python | FastAPI + Anthropic SDK (port 8000) |
-| LLM provider | Anthropic Claude |
-| Embeddings | 384-dimensional local embeddings |
-| Vector store | PostgreSQL + pgvector extension |
-| Persistence | Spring Data JPA/Flyway and SQLAlchemy/Alembic |
-
-### Frontend
-| Layer | Technology |
-|---|---|
-| Framework | React 18 (Create React App) |
-| HTTP | Axios |
-| Styling | Tailwind CSS |
-| Icons | react-icons |
-
-### Infrastructure
-| Service | Image | Port |
-|---|---|---|
-| Java backend | Custom Dockerfile (multi-stage) | 8080 |
-| Python backend | Custom Dockerfile | 8000 |
-| React UI | Custom Dockerfile (Node → nginx) | 3000 |
-| PostgreSQL + pgvector | `pgvector/pgvector:pg17` | 5432 |
-
----
+| Backend | FastAPI, Python 3.12, Anthropic SDK |
+| Frontend | React 18, Create React App, Axios, Tailwind CSS |
+| Database | PostgreSQL 17 with pgvector |
+| Embeddings | Local 384-dimensional embeddings |
+| Migrations | Alembic |
 
 ## Prerequisites
 
-| Tool | Version | Notes |
-|---|---|---|
-| Docker + Docker Compose | latest | Required for PGVector; optional for full-stack run |
-| Java JDK | 21 | Only for running the Java backend outside Docker |
-| Gradle | 8+ | Wrapper included (`./gradlew`) |
-| Python | 3.12+ | Only for running the Python backend outside Docker |
-| Node.js | 18+ | Only for running frontend outside Docker |
-| Anthropic API key | — | Required by both backends |
-
----
+- Docker and Docker Compose (for the full stack or PostgreSQL)
+- Python 3.12+ (for local backend development)
+- Node.js 18+ (for local frontend development)
+- An Anthropic API key
 
 ## Quick Start
 
-### Option A — Full stack via Docker Compose
+### Full stack with Docker Compose
 
 ```bash
 cp .env.example .env
 ANTHROPIC_API_KEY=sk-ant-... docker compose up --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). The API listens on port 8000.
 
----
+### Local development
 
-### Option B — Local development (backend + frontend separately)
+Start PostgreSQL/pgvector:
 
-**1. Start PGVector only:**
 ```bash
 docker compose up pgvector -d
 ```
 
-**2. Start one backend:**
-```bash
-cd ai-cookbook-java-backend
-ANTHROPIC_API_KEY=sk-ant-... ./gradlew bootRun
-```
-
-Or start the Python implementation:
+Start the backend from `ai-cookbook-backend/`:
 
 ```bash
-cd ai-cookbook-backend
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ANTHROPIC_API_KEY=sk-ant-... python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The Java backend starts on [http://localhost:8080](http://localhost:8080); the Python backend starts on [http://localhost:8000](http://localhost:8000).
+Start the frontend from `ai-cookbook-frontend/`:
 
-**3. Start the frontend:**
 ```bash
-  cd ai-cookbook-frontend
 npm install
 npm start
 ```
-Frontend starts on [http://localhost:3000](http://localhost:3000).
 
-The frontend targets Java by default. To target Python, start it with `REACT_APP_API_BASE_URL=http://localhost:8000 npm start`.
+The frontend defaults to the API at `http://localhost:8000`. Set
+`REACT_APP_API_BASE_URL` to use a different backend URL.
 
-> **First run note:** The ONNX embedding model (`all-MiniLM-L6-v2`, ~90 MB) is downloaded from HuggingFace on first startup. Subsequent starts use the cached copy.
-
----
+The local embedding model is downloaded on first use and cached for subsequent runs.
 
 ## Environment Variables
 
@@ -120,191 +79,100 @@ Copy `.env.example` to `.env` and set the values you need.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | Yes | — | Anthropic API key used by both backends |
-| `REACT_APP_API_BASE_URL` | No | `http://localhost:8080` | Set to `http://localhost:8000` to target Python |
+| `ANTHROPIC_API_KEY` | For chat features | — | Anthropic API key |
+| `REACT_APP_API_BASE_URL` | No | `http://localhost:8000` | Backend URL used by the frontend |
+| `AI_CHAT_PROVIDER` | No | `anthropic` | Chat provider; only `anthropic` is supported |
 
-Database credentials (`SPRING_DATASOURCE_*`) are set automatically by Docker Compose. Override them if connecting to an external PostgreSQL instance.
-
----
-
-## AI Provider
-
-Both backends use Anthropic Claude and require `ANTHROPIC_API_KEY`. The Java implementation configures `spring.ai.model.chat: anthropic` in `application.yaml`; the Python implementation only accepts `AI_CHAT_PROVIDER=anthropic`.
-
-The **Tool Agent** and **Structured Output** tabs use Anthropic function-calling and structured JSON output.
-
----
+Docker Compose configures the database connection for the backend. See
+[the backend README](ai-cookbook-backend/README.md) for all backend settings.
 
 ## API Reference
 
-### Base URL
-Java: `http://localhost:8080` (default frontend target)
-
-Python: `http://localhost:8000` (set `REACT_APP_API_BASE_URL` to select it)
-
-### Quick endpoint map
+Base URL: `http://localhost:8000`
 
 | Feature | Method | Path |
 |---|---|---|
-| Direct chat (streaming text) | GET | `/ai/chat/string` |
-| RAG chat (streaming text) | GET | `/rag/ai/chat/string/client` |
+| Direct chat | GET | `/ai/chat/string` |
+| RAG chat | GET | `/rag/ai/chat/string/client` |
 | RAG + Memory chat | GET | `/rag/memory/ai/chat/string/client` |
-| RAG + Memory chat (JSON response) | POST | `/rag/memory/ai/chat/json/client` |
-| Delete conversation | DELETE | `/rag/memory/ai/chat/conversation/{conversationId}` |
+| RAG + Memory chat (JSON) | POST | `/rag/memory/ai/chat/json/client` |
 | List conversations | GET | `/rag/memory/conversations` |
-| Tool-augmented chat | GET | `/tool/ai/chat/string` |
-| Structured entity extraction | GET | `/structured/extract` |
+| Conversation messages | GET | `/rag/memory/conversations/{conversation_id}/messages` |
+| Delete conversation | DELETE | `/rag/memory/ai/chat/conversation/{conversation_id}` |
 | Upload document | POST | `/documents/upload` |
 | List documents | GET | `/documents` |
-| Delete document | DELETE | `/documents/{id}` |
-| Vector store health | GET | `/documents/verify` |
-| Similarity search (debug) | GET | `/documents/verify/search` |
+| Delete document | DELETE | `/documents/{document_id}` |
+| Vector-store health | GET | `/documents/verify` |
+| Document similarity search | GET | `/documents/verify/search` |
 | Upload product catalog | POST | `/products/upload` |
-| Semantic product search | GET | `/products/search` |
 | List products | GET | `/products` |
-| Delete product | DELETE | `/products/{id}` |
+| Semantic product search | GET | `/products/search` |
+| Delete product | DELETE | `/products/{product_id}` |
+| Tool-augmented chat | GET | `/tool/ai/chat/string` |
+| Structured extraction | GET | `/structured/extract` |
+| Chunking analysis | POST | `/chunking/analyze` |
 
-### RAG tuning parameters
-
-All RAG endpoints accept these optional query parameters:
-
-| Param | Default | Description |
-|---|---|---|
-| `message` | *(required)* | User query |
-| `topK` | `5` | Max document chunks retrieved |
-| `similarityThreshold` | `0.0` | Min similarity score (0–1) |
-| `mode` | `soft` | `soft` = docs + general knowledge; `strict` = docs only |
-| `temperature` | `0.7` | LLM creativity |
-| `maxTokens` | `1000` | Max response length |
-
-The `rag/memory` endpoint additionally requires `conversationId` (a UUID string from the browser).
-
-For full endpoint contracts and implementation details, see [CLAUDE.md](CLAUDE.md).
-
----
-
-## Project Structure
-
-```
-the-ai-cookbook/
-├── ai-cookbook-java-backend/        # Java backend
-│   ├── build.gradle
-│   ├── Dockerfile
-│   └── src/main/
-│       ├── java/in/ai/chatbot/      # Controllers, services, config, models
-│       └── resources/
-│           ├── application.yaml             # Anthropic configuration
-│           └── db/migration/                # Flyway migrations (V1–V3)
-│
-├── ai-cookbook-backend/             # FastAPI endpoint-compatible backend
-│   ├── app/                         # Routers, services, providers, persistence
-│   └── alembic/                     # Schema-parity migrations
-│
-├── ai-cookbook-frontend/            # React frontend
-│   ├── package.json
-│   ├── Dockerfile
-│   └── src/
-│       ├── App.js
-│       └── components/              # One component per tab
-│
-├── tools/                           # Developer utilities
-│   ├── generate-tests.sh            # Java test generator (Claude sub-agent)
-│   ├── generate-react-tests.sh      # React test generator (Claude sub-agent)
-│   ├── claude_review.py             # PR reviewer called by GitHub Actions
-│   ├── generate_products.py         # Generates sample_products.xlsx
-│   └── README.md                    # Tool usage guide
-│
-├── .github/workflows/
-│   └── pr-reviewer.yml              # Automated Claude PR review
-│
-├── docker-compose.yaml
-├── .env.example
-├── AWS Deployment Strategy.md       # Future AWS deployment plan
-└── CLAUDE.md                        # Developer guide for Claude Code
-```
-
----
+RAG endpoints support `topK`, `similarityThreshold`, `mode`, `temperature`, and
+`maxTokens` parameters. The memory endpoint also requires a browser-generated
+`conversationId`.
 
 ## Database
 
-The backend auto-applies Flyway migrations on startup. No manual schema setup is needed.
+PostgreSQL 17 with the `pgvector` extension is required. The backend applies
+Alembic migrations during startup:
 
 | Migration | What it creates |
 |---|---|
-| `V1__init_schema.sql` | `vector_store`, `document_metadata` tables + HNSW index |
-| `V2__add_conversation_memory.sql` | `conversation_messages` table |
-| `V3__add_product_catalog.sql` | `product`, `product_vector_store` tables |
+| `0001_init_schema` | `vector_store`, `document_metadata`, and vector index |
+| `0002_add_conversation_memory` | `conversation_messages` and its index |
+| `0003_add_product_catalog` | `product`, `product_vector_store`, and indexes |
 
-PostgreSQL 17 with the `pgvector` extension is required. The `pgvector/pgvector:pg17` Docker image includes it.
+## Project Structure
 
----
-
-## Developer Tools
-
-### Test Generator (local Claude sub-agent)
-
-Generates JUnit 5 + Mockito test skeletons for Java files, or Jest + React Testing Library tests for React components. Requires the `claude` CLI installed and authenticated.
-
-```bash
-# Java
-./tools/generate-tests.sh \
-  ai-cookbook-java-backend/src/main/java/in/ai/chatbot/service/RagService.java
-
-# React
-./tools/generate-react-tests.sh ai-cookbook-frontend/src/components/RAGChatbot.js
+```text
+the-ai-cookbook/
+├── ai-cookbook-backend/       # FastAPI app, migrations, tests, and Dockerfile
+├── ai-cookbook-frontend/      # React UI
+├── tools/                     # Sample data and developer utilities
+├── docker-compose.yaml        # PostgreSQL, API, and frontend services
+├── chatbot_requirement.md     # Functional and operational requirements
+└── CLAUDE.md                  # Repository development guide
 ```
-
-See [tools/README.md](tools/README.md) for full usage.
-
-### PR Code Reviewer (GitHub Actions)
-
-`.github/workflows/pr-reviewer.yml` fires automatically on every pull request. It diffs the branch against `main`, sends the diff to Claude Haiku, and posts a structured review comment covering Spring AI patterns, security, error handling, and breaking changes.
-
-**Setup:** Add `ANTHROPIC_API_KEY` to your repository's GitHub Secrets (Settings → Secrets and variables → Actions).
-
----
 
 ## Running Tests
 
 ```bash
 # Backend
-cd ai-cookbook-java-backend
-./gradlew test
-
-# Run a single test class
-./gradlew test --tests "in.ai.chatbot.service.SomeServiceTest"
+cd ai-cookbook-backend
+python3 -m pytest
 
 # Frontend
 cd ai-cookbook-frontend
 npm test
+npm run build
 ```
 
----
+## Sample Product Data
 
-## Product Catalog — Sample Data
-
-A 100-product sample file is included at `sample_products.xlsx`. To regenerate it:
+A sample product catalog is provided as `sample_products.xlsx`. Regenerate it with:
 
 ```bash
 pip install -r tools/requirements.txt
 python3 tools/generate_products.py
 ```
 
-Upload it via the **Product Search** tab. The XLS column contract is:
+The XLSX header contract is:
 `ProductID | Name | Category | Brand | Description | Price | ImageUrl | Rating | StockCount`
-
----
 
 ## Deployment
 
-An AWS free-tier deployment architecture (ECS, RDS PostgreSQL, S3 + CloudFront, Amazon Bedrock) is fully documented in [AWS Deployment Strategy.md](AWS%20Deployment%20Strategy.md). It covers Terraform infrastructure, GitHub Actions CI/CD pipelines, and an optional Bedrock Spring profile for AWS deployments.
-
----
+See [AWS Deployment Strategy.md](AWS%20Deployment%20Strategy.md) for the planned
+FastAPI, PostgreSQL, and React deployment architecture.
 
 ## Contributing
 
 1. Fork the repository and create a feature branch from `main`.
-2. Open a pull request — the Claude PR Reviewer bot will post an automated code review within ~30 seconds.
-3. Ensure the backend builds (`./gradlew bootJar`) and the frontend builds (`npm run build`) before requesting review.
+2. Open a pull request; the Claude PR Reviewer bot provides an automated review.
+3. Run the backend tests and frontend tests/build before requesting review.
 
-For internal architecture details, bean wiring, and implementation notes, see [CLAUDE.md](CLAUDE.md).
+For implementation details, see [CLAUDE.md](CLAUDE.md).

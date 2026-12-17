@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { IoMdSearch } from 'react-icons/io';
 
-const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
 const StatusBadge = ({ status }) => (
     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${

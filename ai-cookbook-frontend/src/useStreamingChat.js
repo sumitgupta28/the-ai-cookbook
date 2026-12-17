@@ -63,8 +63,7 @@ export function useStreamingChat({ onComplete } = {}) {
 
                 for (const part of parts) {
                     // SSE spec: a single event's multiple `data:` lines are re-joined with '\n'.
-                    // Spring encodes newline-containing tokens as multiple data lines, so this
-                    // restores the line breaks markdown tables/headings/lists depend on.
+                    // This restores line breaks markdown tables/headings/lists depend on.
                     const data = part
                         .split('\n')
                         .filter(line => line.startsWith('data:'))

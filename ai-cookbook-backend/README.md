@@ -1,6 +1,6 @@
 # AI Cookbook Python Backend
 
-FastAPI implementation of the AI Cookbook API, deployed alongside the Spring Boot backend during the migration. It is Anthropic-only and shares PostgreSQL/pgvector with the Java service.
+FastAPI backend for The AI Cookbook. It uses Anthropic for chat generation and PostgreSQL/pgvector for persistence and semantic search.
 
 ## Quick start
 
@@ -47,16 +47,13 @@ Public API endpoints:
 - GET /structured/extract
 - POST /chunking/analyze
 
-## Side-by-side Docker deployment
+## Docker deployment
 
-From the repository root, start PostgreSQL/pgvector, Java, Python, and the UI:
+From the repository root, start PostgreSQL/pgvector, the API, and the UI:
 
    ANTHROPIC_API_KEY=... docker compose up --build
 
-The Java service remains available on `http://localhost:8080`; the Python service
-is available on `http://localhost:8000`. The React UI continues to use the Java
-base URL by default. Start it with `REACT_APP_API_BASE_URL=http://localhost:8000`
-to route requests to this backend.
+The API is available on `http://localhost:8000`, and the React UI uses it by default.
 
 ## Database migration tooling (Alembic)
 
@@ -73,5 +70,5 @@ alembic upgrade head
 - Alembic parity migrations (V1/V2/V3) are under alembic/versions
 - Screen-specific routes are under app/routers/chat.py, rag.py, memory.py, documents.py, products.py, tools.py, structured.py, and chunking.py
 - Shared router helpers are under app/routers/support.py
-- Side-by-side container definition is in ../docker-compose.yaml
+- Container definition is in ../docker-compose.yaml
 - `AI_CHAT_PROVIDER` is restricted to `anthropic`; set `ANTHROPIC_API_KEY` before starting the service

@@ -3,7 +3,7 @@ import { IoMdSend } from 'react-icons/io';
 import { useStreamingChat } from './useStreamingChat';
 import MarkdownMessage from './MarkdownMessage';
 
-const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
 const ChatBot = () => {
     const { messages, streaming, sendMessage } = useStreamingChat();
